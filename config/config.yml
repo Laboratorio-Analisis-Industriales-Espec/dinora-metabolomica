@@ -7,7 +7,9 @@
 input:
   # Formato de los archivos crudos ya convertidos: mzml | mzxml | cdf
   format: "cdf"
-  # Carpeta con los archivos (relativa a la raíz del proyecto)
+  # Carpeta con los archivos. Usa "/" también en Windows (p. ej. "data",
+  # "C:/datos/mzML" o "//servidor/recurso"). Es relativa a la raíz del proyecto
+  # salvo que sea absoluta.
   directory: "tests/data/faahKO"
   # Patrón para listar archivos
   pattern: "[.][Cc][Dd][Ff]$"
@@ -15,11 +17,25 @@ input:
   # sample_group. Columna opcional: sample_type (study | qc | blank).
   # Si se deja vacío (null) se deduce del nombre del archivo.
   metadata: null
+  # Si no aparece ningún archivo utilizable en 'directory', usar los datos de
+  # ejemplo de este paquete de R. Los .CDF de tests/data/faahKO son enlaces
+  # simbólicos y git no los reproduce en Windows. null = desactivado; ponlo en
+  # null cuando uses datos reales.
+  fallback_package: "faahKO"
 
 rt:
   # Recorte del rango de retención (segundos). null = no recortar.
   min: null
   max: null
+
+parallel:
+  # Backend de BiocParallel: auto | multicore | snow | serial
+  #   auto -> multicore en Linux/macOS y snow en Windows (multicore no existe
+  #   en Windows). Si un paso falla por memoria en Windows, prueba "serial".
+  backend: "auto"
+  # Número de procesos. null = núcleos-1 (en Windows se limita a 4 porque cada
+  # worker es un proceso R completo y consume RAM).
+  workers: null
 
 peak_detection:
   # CentWaveParam

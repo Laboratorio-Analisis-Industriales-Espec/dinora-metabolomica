@@ -1,3 +1,6 @@
+# Entorno conda/micromamba para Linux/macOS únicamente.
+# En Windows bioconda no publica binarios de xcms ni mzR para win-64: allí se
+# usa el R nativo (ver env/setup.ps1 e env/install_packages.R).
 Channels:
   - conda-forge
   - bioconda

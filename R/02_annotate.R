@@ -13,10 +13,22 @@ suppressPackageStartupMessages({
     library(SummarizedExperiment)
 })
 
+## Config: se resuelve antes de anclar el wd (ver 01_preprocess.R).
+args <- commandArgs(trailingOnly = TRUE)
+cfg_path <- normalizePath(if (length(args)) args[1] else "config/config.yml",
+                          mustWork = FALSE)
+
+## Ancla el directorio de trabajo a la raíz del proyecto (ver 01_preprocess.R).
+local({
+    a <- commandArgs(trailingOnly = FALSE)
+    f <- sub("^--file=", "", a[grepl("^--file=", a)])
+    if (length(f) && file.exists(file.path(dirname(f[1]), "utils.R")))
+        setwd(dirname(dirname(normalizePath(f[1]))))
+})
+
 source("R/utils.R")
 
-args <- commandArgs(trailingOnly = TRUE)
-cfg  <- read_config(if (length(args)) args[1] else "config/config.yml")
+cfg  <- read_config(cfg_path)
 outdir <- cfg$output$dir
 
 ann_cfg <- cfg$annotation

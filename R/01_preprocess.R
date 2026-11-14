@@ -13,16 +13,31 @@ suppressPackageStartupMessages({
     library(BiocParallel)
 })
 
+## Config: se resuelve ANTES de anclar el directorio de trabajo, para que una
+## ruta relativa al directorio desde donde se llama siga funcionando.
+args <- commandArgs(trailingOnly = TRUE)
+cfg_path <- normalizePath(if (length(args)) args[1] else "config/config.yml",
+                          mustWork = FALSE)
+
+## Ancla el directorio de trabajo a la raíz del proyecto. Así el script funciona
+## igual en Linux/macOS/Windows aunque se invoque desde otra carpeta
+## (Rscript C:/.../R/01_preprocess.R) o con doble clic.
+local({
+    a <- commandArgs(trailingOnly = FALSE)
+    f <- sub("^--file=", "", a[grepl("^--file=", a)])
+    if (length(f) && file.exists(file.path(dirname(f[1]), "utils.R")))
+        setwd(dirname(dirname(normalizePath(f[1]))))
+})
+
 source("R/utils.R")
 
-args <- commandArgs(trailingOnly = TRUE)
-cfg  <- read_config(if (length(args)) args[1] else "config/config.yml")
+cfg  <- read_config(cfg_path)
 outdir <- cfg$output$dir
 
-## Paralelización: deja 1 núcleo libre para el sistema.
-n_cores <- max(1, parallel::detectCores() - 1)
-register(MulticoreParam(workers = n_cores))
-cat("Núcleos usados:", n_cores, "\n")
+## Paralelización portable: multicore en Linux/macOS, snow en Windows.
+bp <- make_bpparam(cfg)
+BiocParallel::register(bp)
+cat("Backend:", class(bp)[1], "| workers:", BiocParallel::bpworkers(bp), "\n")
 
 ## ---------------------------------------------------------------------------
 step(1, "Importación de datos")

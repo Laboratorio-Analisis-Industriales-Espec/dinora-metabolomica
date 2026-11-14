@@ -2,6 +2,7 @@
 
 Estado: **verificado y ejecutado**. El pipeline corre de punta a punta sobre datos
 reales de LC-MS (4 archivos de ejemplo, 1 014 features, 46 s en 4 núcleos).
+Funciona en **Linux/macOS** (micromamba) y en **Windows** (R nativo + PowerShell).
 
 > No está listo para los datos del laboratorio todavía: falta que el doctor
 > mande las muestras y confirme el tipo de experimento (ver
@@ -42,7 +43,7 @@ Verificado ejecutando el stack completo, no solo leyendo documentación:
 | Anotar MS1 | `matchMz(Mass2MzParam())` | 5/872 con candidato |
 | Historial | `processHistory()` | 5 pasos, parámetros trazados |
 
-Todo reproducible con `./run.sh`.
+Todo reproducible con `./run.sh` (Linux/macOS) o `run.bat`/`run.ps1` (Windows).
 
 ## 3. Estructura
 
@@ -51,9 +52,12 @@ config/config.yml        parámetros del pipeline (nada hardcodeado)
 R/utils.R                lectura de config, tabla de muestras, helpers
 R/01_preprocess.R        pasos 1-10: importar → matriz de features + QC
 R/02_annotate.R          pasos 11-12: anotación MS1 y (opcional) MS2
-env/environment.yml      versiones exactas del entorno
-env/setup.sh             instala el entorno sin root (~2-3 GB)
-run.sh                   corre todo
+env/environment.yml      entorno conda exacto (solo Linux/macOS)
+env/setup.sh             instala ese entorno sin root (~2-3 GB)
+env/install_packages.R   instala los paquetes con el R del sistema
+env/setup.ps1 / .bat     instalación en Windows (R nativo + BiocManager)
+run.sh                   corre todo en Linux/macOS
+run.ps1 / run.bat        corre todo en Windows
 data/                    <- aquí van los archivos del doctor
 results/                 salidas (CSV, RDS, PNG, historial)
 tests/data/faahKO/       datos de ejemplo usados para validar
@@ -62,11 +66,85 @@ xcms_lcmsms_sintesis.md  notas de investigación y correcciones
 
 ## 4. Cómo se corre
 
+### Linux / macOS (micromamba)
+
 ```bash
-bash env/setup.sh          # una sola vez
+bash env/setup.sh          # una sola vez (~2-3 GB)
 ./run.sh                   # con config/config.yml
 ./run.sh config/otro.yml   # con otra configuración
 ```
+
+Si ya tienes R ≥ 4.4 con los paquetes instalados y prefieres no usar conda:
+
+```bash
+Rscript env/install_packages.R   # una sola vez
+./run.sh                         # run.sh detecta Rscript y lo usa
+```
+
+### Windows (R nativo, sin conda)
+
+bioconda **no** publica `xcms` ni `mzR` para `win-64`, así que
+`env/environment.yml` no se puede crear en Windows. Se usa el R oficial:
+
+1. Instalar **R ≥ 4.4**:
+
+   ```powershell
+   winget install --id RProject.R -e
+   ```
+
+   (o descargarlo de https://cran.r-project.org/bin/windows/base/).
+
+2. Instalar **Rtools** (solo hace falta si algún paquete debe compilarse):
+
+   ```powershell
+   winget install --id RProject.Rtools -e
+   ```
+
+   (o https://cran.r-project.org/bin/windows/Rtools/).
+
+3. Abrir **PowerShell** en la carpeta del proyecto e instalar los paquetes.
+   PowerShell 5.1 ya viene con Windows 10/11 (`$PSVersionTable.PSVersion`); si
+   quieres PowerShell 7: `winget install --id Microsoft.PowerShell -e`.
+
+   ```powershell
+   .\env\setup.ps1                      # 15-30 min la primera vez
+   .\env\setup.ps1 -BiocVersion 3.20    # entorno del README (R 4.4)
+   ```
+
+4. Ejecutar:
+
+   ```powershell
+   .\run.ps1
+   .\run.ps1 config\otro.yml
+   .\run.bat                            # equivalente, evita ExecutionPolicy
+   ```
+
+Si Windows bloquea los scripts:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\env\setup.ps1
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+Notas específicas de Windows:
+
+- `run.ps1` busca `Rscript.exe` en el `PATH`, en `%ProgramFiles%\R\*` y en
+  `%LOCALAPPDATA%\Programs\R\*`. Si no lo encuentra, define `RSCRIPT_BIN` con la
+  ruta completa.
+- La paralelización usa `SnowParam` (procesos separados) porque `MulticoreParam`
+  no existe en Windows. Si te quedas sin RAM, baja `parallel.workers` o pon
+  `parallel.backend: "serial"` en `config/config.yml`.
+- En `config.yml` usa `/` en las rutas (`"data"`, `"C:/datos/mzML"`); también se
+  aceptan `C:\...` y `\\servidor\recurso`.
+- `run.ps1` y `setup.ps1` configuran UTF-8 para que los acentos se vean bien en
+  la consola.
+- Los `.CDF` de `tests/data/faahKO` son **enlaces simbólicos** y git en Windows
+  los deja como archivos de texto. El pipeline los descarta y usa los datos del
+  paquete `faahKO` instalado (`input.fallback_package` en `config.yml`). Por eso
+  el ejemplo en Windows corre con los 12 archivos del paquete en vez de los 4
+  enlazados, y los conteos de la sección 2 variarán.
+- Con datos reales, pon `input.fallback_package: null` para no enmascarar un
+  patrón o una ruta mal escritos.
 
 Salidas en `results/`:
 
@@ -93,7 +171,7 @@ Salidas en `results/`:
    `input.metadata: "data/muestra.csv"`, `input.pattern: "[.]mzML$"`.
 4. **Calibrar** `peak_detection` y `grouping` con estándares internos antes de
    correr todo (ver abajo).
-5. `./run.sh`.
+5. `./run.sh` (o `run.bat` en Windows).
 
 ### Calibración (esto no se puede saltar)
 
@@ -126,6 +204,11 @@ Diferencias encontradas al ejecutar (el código las maneja o las documenta):
 
 Si se necesita clavar las versiones del artículo, hay que instalar R 4.5 y los
 paquetes con `BiocManager::install(version = "3.22")` compilando desde fuente.
+
+En **Windows** los paquetes se instalan con `BiocManager::install()`
+(`env\setup.ps1`), que usa el Bioconductor correspondiente al R instalado; si no
+fijas versión puede quedar un `xcms` más nuevo que 4.4.0. Para clavar el entorno
+del README: R 4.4 + `.\env\setup.ps1 -BiocVersion 3.20`.
 
 ## 7. Limitaciones honestas
 

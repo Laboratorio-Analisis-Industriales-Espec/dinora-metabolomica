@@ -1,0 +1,6 @@
+# Wrappers y scripts de Windows con fin de línea CRLF.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+# Los scripts de shell deben conservar LF aunque se clonen en Windows
+# (Git Bash / WSL).
+*.sh text eol=lf
