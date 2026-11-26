@@ -2,3 +2,9 @@ data/*
 !data/.gitkeep
 *.rds
 xcms_lcmsms_sintesis.md
+
+# Entornos locales (micromamba/conda) y herramientas portables
+.micromamba/
+.envs/
+.tools/
+pwsh/
