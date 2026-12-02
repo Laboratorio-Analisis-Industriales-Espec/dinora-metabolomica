@@ -8,3 +8,7 @@ xcms_lcmsms_sintesis.md
 .envs/
 .tools/
 pwsh/
+
+# UI (Tkinter)
+ui/__pycache__/
+config/config_run.yml

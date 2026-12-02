@@ -58,6 +58,7 @@ env/install_packages.R   instala los paquetes con el R del sistema
 env/setup.ps1 / .bat     instalación en Windows (R nativo + BiocManager)
 run.sh                   corre todo en Linux/macOS
 run.ps1 / run.bat        corre todo en Windows
+ui/                      interfaz grafica (Tkinter, ventana dedicada, sin navegador)
 data/                    <- aquí van los archivos del doctor
 results/                 salidas (CSV, RDS, PNG, historial)
 tests/data/faahKO/       datos de ejemplo usados para validar
@@ -145,6 +146,24 @@ Notas específicas de Windows:
   enlazados, y los conteos de la sección 2 variarán.
 - Con datos reales, pon `input.fallback_package: null` para no enmascarar un
   patrón o una ruta mal escritos.
+
+### Interfaz grafica (opcional, Tkinter)
+
+Ventana dedicada, sin navegador ni servidor. Corre con el Python del sistema
+(Tkinter viene incluido; en Linux puede faltar `python3-tk`):
+
+```bash
+./ui/launcher.sh          # Linux/macOS
+ui\launcher.bat           # Windows
+# o directamente:
+python ui/app.py
+```
+
+La ventana tiene 4 pestañas: **Configuracion** (formulario + YAML completo),
+**Progreso** (log en vivo y barra), **Resultados** (tabla CSV + visor de PNG).
+El boton "Ejecutar" lanza los dos scripts R por subprocess y muestra el log
+en tiempo real. La ruta a `Rscript` se resuelve sola (env local en Linux,
+`Rscript` del PATH en Windows; se puede forzar con `RSCRIPT_BIN`).
 
 Salidas en `results/`:
 
